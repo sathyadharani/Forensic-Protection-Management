@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Forensic Evidence Protection Dashboard</title>
+  <style>
+    :root{
+      --bg:#000000; 
+      --card:#1e1e1e; 
+      --muted:#9ca3af;
+      --accent:#2563eb; 
+      --danger:#ef4444; 
+      --success:#16a34a;
+      font-family: Inter, system-ui, sans-serif;
+    }
+    html,body{
+      height:100%; 
+      margin:0; 
+      background:#000000; 
+      color:#e5e7eb; 
+    }
+    .container{max-width:1200px; margin:18px auto; padding:18px;}
+    header{display:flex; justify-content:space-between; align-items:center; gap:12px;}
+    header h1{margin:0; font-size:20px; color:#f9fafb;}
+    .grid{display:grid; grid-template-columns: 320px 1fr; gap:16px; margin-top:16px;}
+    .left, .right {
+      background:var(--card); 
+      border-radius:10px; 
+      padding:14px; 
+      box-shadow:0 6px 18px rgba(0,0,0,0.5); 
+      color:#f3f4f6;
+    }
+    .card-title{font-weight:600; margin-bottom:8px;}
+    .stat-row{display:flex; gap:10px; margin-bottom:12px}
+    .stat{flex:1; background:#111827; padding:10px; border-radius:8px; text-align:center;}
+    .small{font-size:12px; color:var(--muted)}
+    .btn{padding:6px 12px; background:var(--accent); color:white; border:none; border-radius:6px; cursor:pointer;}
+    .btn.ghost{background:transparent; color:var(--accent); border:1px solid #3b82f6;}
+    .btn.danger{background:var(--danger);}
+    .evidence-list{max-height:320px; overflow:auto; margin-top:8px; padding-right:6px;}
+    .evid-item{border:1px solid #374151; padding:10px; border-radius:8px; margin-bottom:8px; background:#1f2937;}
+    .meta{font-size:12px; color:var(--muted);}
+    .space-between{display:flex; justify-content:space-between; align-items:center;}
+    .search-box{display:flex; gap:8px; margin-bottom:8px;}
+    .timeline{border-left:2px dashed #4b5563; padding-left:12px; margin-top:8px; max-height:200px; overflow:auto;}
+    footer{margin-top:14px; font-size:12px; color:var(--muted)}
+    .modal{position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.6); z-index:60; visibility:hidden; opacity:0; transition:.15s;}
+    .modal.show{visibility:visible; opacity:1;}
+    .modal .panel{background:#1e293b; padding:14px; border-radius:10px; width:720px; max-width:95%; color:#f3f4f6;}
+    .table{width:100%; border-collapse:collapse;}
+    .table th,.table td{padding:6px; border-bottom:1px solid #374151; font-size:13px; text-align:left;}
+    canvas{width:100%; height:180px;}
+    @media (max-width:900px){.grid{grid-template-columns:1fr;}}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Forensic Evidence Protection — Dashboard</h1>
+    <div class="small">Immutable evidence handling (demo)</div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT -->
+    <aside class="left">
+      <div class="card-title">Overview</div>
+      <div class="stat-row">
+        <div class="stat"><div id="totalEvidence" style="font-weight:700; font-size:20px">0</div><div class="small">Total</div></div>
+        <div class="stat"><div id="verifiedCount" style="font-weight:700; font-size:20px">0</div><div class="small">Verified</div></div>
+        <div class="stat"><div id="flaggedCount" style="font-weight:700; font-size:20px">0</div><div class="small">Flagged</div></div>
+      </div>
+      <canvas id="overviewChart"></canvas>
+      <hr/>
+      <div class="card-title">Notifications</div>
+      <div id="notifications" style="font-size:12px; color:#d1d5db"></div>
+      <hr/>
+      <div class="card-title">Recent Files</div>
+      <ul id="recentFiles" class="small"></ul>
+    </aside>
+
+    <!-- RIGHT -->
+    <main class="right">
+      <div class="space-between">
+        <div>
+          <div class="card-title">Evidence Management</div>
+          <div class="small">Search, filter, verify</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div class="search-box">
+          <input type="text" id="searchCaseId" placeholder="Search by Case ID">
+          <button class="btn" onclick="searchCase()">Search</button>
+        </div>
+      </div>
+
+      <div class="evidence-list" id="evidenceList"></div>
+
+      <hr/>
+
+      <!-- Quick Actions with buttons in same row -->
+      <div style="margin-top:8px;">
+        <div class="card-title">Quick Actions</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" onclick="verifyAll()">Run Verify</button>
+          <button class="btn danger" onclick="clearAllData()">Reset Data</button>
+          <button class="btn" onclick="goToUpload()">Upload Evidence</button>
+        </div>
+      </div>
+
+      <footer>Demo system — replace localStorage with blockchain for production.</footer>
+    </main>
+  </div>
+</div>
+
+<!-- Evidence Modal -->
+<div id="modal" class="modal" onclick="closeModal(event)">
+  <div class="panel" onclick="event.stopPropagation()">
+    <div class="space-between">
+      <strong id="modalTitle">Evidence Details</strong>
+      <button class="btn ghost" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const apiBase = "http://localhost:5000"; // same as evidence.html
+let chartRef = null;
+let recentFiles=[];
+
+// Fetch evidence list from backend
+async function loadStore() {
+  const res = await fetch(`${apiBase}/files`);
+  return await res.json();
+}
+
+function pushNotification(t){
+  const box=document.getElementById('notifications');
+  const el=document.createElement('div');
+  el.textContent=new Date().toLocaleString()+" — "+t;
+  box.prepend(el);
+}
+
+async function renderOverview(){
+  const list = await loadStore();
+  document.getElementById('totalEvidence').textContent=list.length;
+  document.getElementById('verifiedCount').textContent=list.filter(x=>x.status==='verified').length;
+  document.getElementById('flaggedCount').textContent=list.filter(x=>x.status==='fake').length;
+  drawChart(list);
+}
+
+async function renderEvidenceList(){
+  const box=document.getElementById('evidenceList');box.innerHTML='';
+  const list = await loadStore();
+  if(list.length===0){box.innerHTML='<div class="small">No evidence</div>';return;}
+  list.forEach(ev=>{
+    const el=document.createElement('div');el.className='evid-item';
+    el.innerHTML=`<div style="display:flex;justify-content:space-between">
+      <div>
+        <strong>${ev.originalName||ev.type}</strong>
+        <div class="meta">Case: ${ev.caseId}</div>
+      </div>
+      <button class="btn ghost" onclick='openModal("${ev.id}")'>Details</button>
+    </div>`;
+    box.appendChild(el);
+  });
+}
+
+async function searchCase(){
+  const id=document.getElementById('searchCaseId').value.trim();
+  const list = await loadStore();
+  const results = id ? list.filter(ev=>ev.caseId===id) : list;
+
+  const box=document.getElementById('evidenceList');
+  box.innerHTML='';
+  if(results.length===0){box.innerHTML='<div class="small">No case found</div>';return;}
+  
+  results.forEach(ev=>{
+    const el=document.createElement('div');el.className='evid-item';
+    el.innerHTML=`<div style="display:flex;justify-content:space-between">
+      <div>
+        <strong>${ev.originalName||ev.type}</strong>
+        <div class="meta">Case: ${ev.caseId}</div>
+      </div>
+      <button class="btn ghost" onclick='openModal("${ev.id}")'>Details</button>
+    </div>`;
+    box.appendChild(el);
+  });
+}
+
+let currentModal=null;
+function openModal(id){currentModal=id;document.getElementById('modal').classList.add('show');}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+
+function verifyAll(){pushNotification("All hashes verified (demo)");}
+function clearAllData(){
+  // Server clear not implemented; just clear UI
+  recentFiles=[]; 
+  renderOverview(); 
+  renderEvidenceList(); 
+  renderRecentFiles();
+}
+function renderRecentFiles(){
+  const ul=document.getElementById('recentFiles');ul.innerHTML='';
+  if(recentFiles.length===0){ul.innerHTML='<li>No files uploaded</li>';return;}
+  recentFiles.forEach(f=>{const li=document.createElement('li');li.textContent=f;ul.appendChild(li);});
+}
+
+function drawChart(list){
+  const ctx=document.getElementById('overviewChart').getContext('2d');
+  if(chartRef) chartRef.destroy();
+  const verified=list.filter(x=>x.status==='verified').length;
+  const flagged=list.filter(x=>x.status==='fake').length;
+  const pending=list.filter(x=>x.status==='pending').length;
+  chartRef=new Chart(ctx,{type:'doughnut',
+    data:{labels:["Verified","Fake","Pending"],
+      datasets:[{data:[verified,flagged,pending],
+        backgroundColor:["#16a34a","#ef4444","#2563eb"]}]},
+    options:{plugins:{legend:{position:'bottom'}}}
+  });
+}
+
+// Redirect function for Upload button
+function goToUpload() {
+  window.location.href = "upload.html";
+}
+
+// Initialize
+renderOverview();
+renderEvidenceList();
+renderRecentFiles();
+</script>
+</body>
+</html>

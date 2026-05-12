@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FEPS — Registration</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: black;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      flex-direction: column;
+    }
+    .reg-box, .success-box {
+      background: #161b22;
+      padding: 2rem;
+      border-radius: 10px;
+      width: 400px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+    .reg-box h2, .success-box h2 {
+      margin-bottom: 1rem;
+    }
+    .reg-box input, .reg-box select, .reg-box button, .success-box button {
+      width: 100%;
+      margin: 0.5rem 0;
+      padding: 0.6rem;
+      border-radius: 5px;
+      border: none;
+    }
+    .reg-box button {
+      background-color: #635bff;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .success-box button {
+      background-color: #00c851;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .error {
+      color: red;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="reg-box" id="regBox">
+    <h2>FEPS — Registration</h2>
+    
+    <input type="text" id="fullName" placeholder="Full Name">
+    <input type="text" id="username" placeholder="Username / Email">
+    <input type="password" id="password" placeholder="Password">
+    <input type="password" id="confirmPassword" placeholder="Confirm Password">
+    
+    <select id="roleSelect" onchange="setEmployeeId()"></select>
+    
+    <input type="text" id="departmentId" placeholder="Department ID">
+    <input type="text" id="employeeId" placeholder="Employee / Badge ID" readonly>
+    
+    <label><input type="checkbox" id="notRobotCheckbox"> I'm not a robot</label>
+    <button type="button" onclick="registerUser()">Register</button>
+    
+    <div id="regError" class="error"></div>
+  </div>
+
+  <!-- Success Box -->
+  <div class="success-box" id="successBox" style="display: none;">
+    <h2>Registration Successful!</h2>
+    <p id="successText">You have been registered successfully.</p>
+    <button onclick="goToDashboard()">Go to Dashboard</button>
+  </div>
+
+  <script>
+    // Hardcoded department IDs and Employee/Badge IDs by role
+    const deptIDs = {
+      "Police": "POL001",
+      "Forensic Staff": "FOR001",
+      "Evidence Room Staff": "EVI001"
+    };
+
+    const employeeIDs = {
+      "Police": "EMP_POL_001",
+      "Forensic Staff": "EMP_FOR_001",
+      "Evidence Room Staff": "EMP_EVI_001"
+    };
+
+    // Populate roles
+    window.onload = () => {
+      const roleDropdown = document.getElementById("roleSelect");
+      Object.keys(deptIDs).forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r;
+        opt.textContent = r;
+        roleDropdown.appendChild(opt);
+      });
+      setEmployeeId();
+    };
+
+    function setEmployeeId() {
+      const role = document.getElementById("roleSelect").value;
+      document.getElementById("employeeId").value = employeeIDs[role];
+    }
+
+    function registerUser() {
+      const fullName = document.getElementById("fullName").value.trim();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+      const deptId = document.getElementById("departmentId").value.trim();
+      const role = document.getElementById("roleSelect").value;
+      const notRobot = document.getElementById("notRobotCheckbox").checked;
+      const empId = document.getElementById("employeeId").value;
+
+      const regError = document.getElementById("regError");
+      regError.textContent = "";
+
+      if (!fullName || !username || !password || !confirmPassword || !deptId || !role || !notRobot) {
+        regError.textContent = "Please fill all fields and confirm you're not a robot.";
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        regError.textContent = "Passwords do not match.";
+        return;
+      }
+
+      if (deptIDs[role] !== deptId) {
+        regError.textContent = "Department ID does not match selected role.";
+        return;
+      }
+
+      // Registration success: hide form and show success box
+      document.getElementById("regBox").style.display = "none";
+      document.getElementById("successBox").style.display = "block";
+
+      console.log({
+        fullName, username, password, deptId, role, empId
+      });
+    }
+
+    function goToDashboard() {
+      window.location.href = "dashboard.html"; // replace with your actual dashboard page
+    }
+  </script>
+</body>
+</html>

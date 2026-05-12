@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Login Options</title>
+    <link href="https://fonts.googleapis.com/css2?family=Junge&display=swap" rel="stylesheet" />
+    <style>
+        /* General Body Styling */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: black;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Junge', serif;
+            color: white; /* font color changed to white */
+        }
+
+        /* Outer Rectangle */
+        .outer-container {
+            width: calc(100% - 1in);
+            height: calc(100% - 1in);
+            border: 2px solid #fff; /* border color changed to white */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Inner Content Area */
+        .inner-rectangle {
+            text-align: center;
+            color: white;
+        }
+
+        /* Button Container */
+        .button-container {
+            width: 345px;
+            border: 2px solid #fff; /* border color changed to white */
+            padding: 10px;
+        }
+
+        /* Button Row */
+        .row {
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Button Spacing */
+        .row:not(:last-child) {
+            margin-bottom: 20px;
+        }
+
+        /* Button Styling */
+        .custom-button {
+            margin: 0 20px;
+            padding: 15px 30px;
+            font-family: 'Arial', sans-serif;
+            font-size: 16px;
+            color: white; /* button text color white */
+            background-color: transparent;
+            border: 2px solid #fff; /* button border white */
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .custom-button:hover {
+            background-color: #e0e5c8;
+            color: #000; /* text color changes on hover */
+        }
+    </style>
+</head>
+
+<body>
+    <div class="outer-container">
+        <div class="inner-rectangle">
+            <div class="button-container">
+                <div class="row">
+                    <button class="custom-button" onclick="window.location.href='userlogin.html'">USER LOGIN</button>
+                    <button class="custom-button" onclick="window.location.href='registration1.html'">NEW REGISTRATION</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Function to replace the logo image source dynamically
+        function replaceLogo(newImagePath) {
+            const logo = document.getElementById('logoImage');
+            logo.src = newImagePath;
+            logo.alt = 'Updated Logo';
+        }
+
+        // Example usage: replace the placeholder with your uploaded image
+        // replaceLogo('your_new_image.png');
+    </script>
+</body>
+
+</html>

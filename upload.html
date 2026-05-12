@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Forensic Evidence Protection</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #1e1e1e;
+      color: #f5f5f5;
+    }
+    header {
+      background: #111;
+      padding: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #3498db;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.3em;
+    }
+    .top-btn {
+      background: #3498db;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 0.9em;
+    }
+    .top-btn:hover { background: #217dbb; }
+
+    .container {
+      max-width: 700px;
+      margin: 30px auto;
+      padding: 20px;
+      background: #2a2a2a;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.6);
+    }
+    h2 { margin-top: 0; color: #3498db; }
+    input, select {
+      margin-top: 10px;
+      padding: 8px;
+      width: 100%;
+      background: #333;
+      border: 1px solid #444;
+      border-radius: 4px;
+      color: #f5f5f5;
+    }
+    button {
+      margin-top: 10px;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 5px;
+      background: #3498db;
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.95em;
+    }
+    button:hover { background: #217dbb; }
+    .muted { color: #888; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🔒 Forensic Evidence Protection</h1>
+  <a href="evidence.html"><button class="top-btn">📂 View Evidences</button></a>
+</header>
+
+<div class="container">
+  <h2>Upload Evidence</h2>
+  <input type="text" id="caseId" placeholder="Enter Case ID">
+  <select id="evidenceType">
+    <option value="document">Document</option>
+    <option value="image">Image</option>
+    <option value="video">Video</option>
+    <option value="paper">Paper Document</option>
+  </select>
+  <input type="file" id="evidenceFile" />
+  <button id="uploadBtn">Upload</button>
+  <div id="uploadMsg" class="muted"></div>
+</div>
+
+<script>
+document.getElementById("uploadBtn").addEventListener("click", async () => {
+  const caseId = document.getElementById("caseId").value.trim();
+  const type = document.getElementById("evidenceType").value;
+  const file = document.getElementById("evidenceFile").files[0];
+  const msg = document.getElementById("uploadMsg");
+
+  if (!caseId || !file) {
+    msg.textContent = "⚠️ Please enter Case ID and select a file.";
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("caseId", caseId);
+  formData.append("type", type);
+  formData.append("file", file);
+
+  const res = await fetch("http://localhost:5000/upload", {
+    method: "POST",
+    body: formData
+  });
+
+  const data = await res.json();
+  if (data.success) {
+    msg.textContent = "✅ Evidence uploaded successfully.";
+  } else {
+    msg.textContent = "❌ Upload failed.";
+  }
+});
+</script>
+</body>
+</html>

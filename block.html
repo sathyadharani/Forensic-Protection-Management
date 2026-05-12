@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forensic Evidence Protection Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 font-sans">
+
+<div class="min-h-screen p-8">
+
+  <!-- Header -->
+  <header class="flex items-center justify-between mb-8">
+    <h1 class="text-3xl font-extrabold">Forensic Evidence Protection Dashboard</h1>
+    <div class="flex items-center gap-4">
+      <div class="text-sm text-gray-600">Role</div>
+      <select id="roleSelect" class="p-2 border rounded">
+        <option>Police</option>
+        <option>Forensic</option>
+        <option>EvidenceRoom</option>
+      </select>
+      <span id="roleBadge" class="inline-block px-2 py-1 bg-gray-800 text-white rounded text-sm">Police</span>
+    </div>
+  </header>
+
+  <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Upload Section -->
+    <section class="col-span-1 bg-white p-6 rounded-2xl shadow">
+      <h2 class="text-xl font-semibold mb-4">Upload Evidence</h2>
+      <form id="uploadForm" class="space-y-4">
+        <input type="file" id="fileInput" class="w-full" />
+        <div class="flex gap-2">
+          <button type="submit" class="px-4 py-2 rounded bg-indigo-600 text-white">Upload</button>
+          <button type="button" class="px-4 py-2 rounded border" onclick="document.getElementById('fileInput').value=''">Clear</button>
+        </div>
+      </form>
+      <hr class="my-4">
+      <h3 class="font-medium">Quick Actions</h3>
+      <div class="mt-2 flex flex-col gap-2">
+        <button class="p-2 rounded border text-sm" onclick="copyMetadata()">Copy Recent Metadata</button>
+        <button class="p-2 rounded border text-sm" onclick="clearLogs()">Clear Local Logs</button>
+      </div>
+    </section>
+
+    <!-- Evidence List -->
+    <section class="col-span-1 lg:col-span-2 bg-white p-6 rounded-2xl shadow">
+      <h2 class="text-xl font-semibold mb-4">Evidence Library</h2>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-left border-collapse border border-gray-200">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="py-2 px-2 border">ID</th>
+              <th class="py-2 px-2 border">Name</th>
+              <th class="py-2 px-2 border">Owner</th>
+              <th class="py-2 px-2 border">Size</th>
+              <th class="py-2 px-2 border">Hash</th>
+              <th class="py-2 px-2 border">CID</th>
+              <th class="py-2 px-2 border">Verified</th>
+              <th class="py-2 px-2 border">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="evidenceTable">
+            <!-- Evidence rows will appear here -->
+          </tbody>
+        </table>
+      </div>
+      <div id="detailsPane" class="mt-6 p-4 border rounded hidden">
+        <h3 class="font-semibold">Selected Evidence</h3>
+        <p id="selectedInfo" class="text-sm text-gray-600"></p>
+        <div id="puzzleSection" class="mt-4">
+          <h4 class="font-medium">Access Evidence (Puzzle Protected)</h4>
+          <div class="mt-2 flex items-center gap-2">
+            <div id="puzzleQ" class="p-3 bg-slate-100 rounded"></div>
+            <input type="number" id="puzzleAns" placeholder="Answer" class="p-2 border rounded">
+            <button class="px-3 py-1 rounded bg-emerald-600 text-white" onclick="solvePuzzle()">Solve</button>
+            <button class="px-3 py-1 rounded border" onclick="newPuzzle()">New</button>
+          </div>
+          <div id="evidenceDetails" class="mt-2 bg-slate-50 p-3 rounded hidden"></div>
+        </div>
+        <div class="mt-4 flex gap-2">
+          <button class="px-3 py-1 rounded bg-indigo-600 text-white" onclick="verifyEvidence()">Run Verification</button>
+          <button class="px-3 py-1 rounded border" onclick="closeDetails()">Close</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chain of Custody / Logs -->
+    <section class="col-span-1 bg-white p-6 rounded-2xl shadow">
+      <h2 class="text-xl font-semibold mb-4">Chain of Custody & Logs</h2>
+      <div id="logsContainer" class="max-h-80 overflow-y-auto space-y-2"></div>
+      <hr class="my-4">
+      <h3 class="font-medium">Blockchain Metadata (latest)</h3>
+      <div id="chainContainer" class="mt-2 space-y-2"></div>
+      <div class="mt-4">
+        <button class="px-3 py-1 rounded border" onclick="exportMetadata()">Export Metadata</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mt-8 text-sm text-gray-500">
+    Flow: Login → Upload Evidence → Hashing → Blockchain Storage → Chain of Custody → Verification → Reporting
+  </footer>
+</div>
+
+<script>
+// Mock data
+let role = 'Police';
+let files = [];
+let logs = [];
+let chain = [];
+let selectedEvidence = null;
+let puzzleAnswer = 0;
+
+document.getElementById('roleSelect').addEventListener('change', (e) => {
+  role = e.target.value;
+  document.getElementById('roleBadge').innerText = role;
+});
+
+function generateSampleData() {
+  const sampleEvidence = {
+    id: "EVID-0001",
+    name: "CCTV_Footage_2025-09-01.mp4",
+    owner: "OfficerJ",
+    size: "45.3 MB",
+    hash: "samplehash1234567890",
+    cid: "bafybeiexamplecid12345",
+    verified: false
+  };
+  files.push(sampleEvidence);
+  logs.push({action:'Uploaded',by:'OfficerJ',time:new Date().toLocaleString(),note:'Initial upload'});
+  chain.push({tx:'0xabc123',evidenceId:'EVID-0001',time:new Date().toLocaleString()});
+  renderEvidenceTable();
+  renderLogs();
+  renderChain();
+}
+generateSampleData();
+
+document.getElementById('uploadForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const fileInput = document.getElementById('fileInput');
+  if(!fileInput.files[0]) { alert('Select a file'); return;}
+  const f = fileInput.files[0];
+  const newEvidence = {
+    id: `EVID-${Math.floor(Math.random()*9000+1000)}`,
+    name: f.name,
+    owner: 'CurrentUser',
+    size: (f.size/1024/1024).toFixed(2)+' MB',
+    hash: 'mockhash'+Math.random().toString(36).slice(2,8),
+    cid: 'mockcid'+Math.random().toString(36).slice(2,8),
+    verified:false
+  };
+  files.unshift(newEvidence);
+  logs.unshift({action:'Uploaded',by:'CurrentUser',time:new Date().toLocaleString(),note:'CID:'+newEvidence.cid});
+  chain.unshift({tx:'0x'+Math.random().toString(16).slice(2,10),evidenceId:newEvidence.id,time:new Date().toLocaleString()});
+  renderEvidenceTable();
+  renderLogs();
+  renderChain();
+  fileInput.value='';
+  alert(`Uploaded ${f.name} as ${newEvidence.id}`);
+});
+
+function renderEvidenceTable() {
+  const tbody = document.getElementById('evidenceTable');
+  tbody.innerHTML = '';
+  files.forEach(f=>{
+    const tr = document.createElement('tr');
+    tr.className='hover:bg-slate-50 border-b';
+    tr.innerHTML = `
+      <td class="py-2 px-2 border">${f.id}</td>
+      <td class="py-2 px-2 border">${f.name}</td>
+      <td class="py-2 px-2 border">${f.owner}</td>
+      <td class="py-2 px-2 border">${f.size}</td>
+      <td class="py-2 px-2 border">${f.hash.slice(0,12)}</td>
+      <td class="py-2 px-2 border">${f.cid}</td>
+      <td class="py-2 px-2 border">${f.verified?'Authentic':'Unverified'}</td>
+      <td class="py-2 px-2 border"><button onclick="viewDetails('${f.id}')" class="px-2 py-1 rounded border text-sm">View</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderLogs(){
+  const container = document.getElementById('logsContainer');
+  container.innerHTML = '';
+  logs.forEach(l=>{
+    const div = document.createElement('div');
+    div.className='p-2 border rounded';
+    div.innerHTML=`<div class="text-sm"><strong>${l.action}</strong> — ${l.by} <span class="text-xs text-gray-500">(${l.time})</span></div><div class="text-xs text-gray-600">${l.note}</div>`;
+    container.appendChild(div);
+  });
+}
+
+function renderChain(){
+  const container = document.getElementById('chainContainer');
+  container.innerHTML='';
+  chain.slice(0,6).forEach(c=>{
+    const div=document.createElement('div');
+    div.className='p-2 border rounded text-xs';
+    div.innerHTML=`Tx: ${c.tx}<br>Evidence: ${c.evidenceId} • ${c.time}`;
+    container.appendChild(div);
+  });
+}
+
+function viewDetails(id){
+  selectedEvidence = files.find(f=>f.id===id);
+  document.getElementById('detailsPane').classList.remove('hidden');
+  document.getElementById('selectedInfo').innerText=`Owner: ${selectedEvidence.owner} • Uploaded: ${new Date().toLocaleString()}`;
+  newPuzzle();
+  document.getElementById('evidenceDetails').classList.add('hidden');
+}
+
+function newPuzzle(){
+  const a = Math.floor(Math.random()*9)+1;
+  const b = Math.floor(Math.random()*9)+1;
+  puzzleAnswer = a+b;
+  document.getElementById('puzzleQ').innerText=`What is ${a} + ${b}?`;
+  document.getElementById('puzzleAns').value='';
+  document.getElementById('evidenceDetails').classList.add('hidden');
+}
+
+function solvePuzzle(){
+  const ans = parseInt(document.getElementById('puzzleAns').value);
+  if(ans===puzzleAnswer){
+    document.getElementById('evidenceDetails').classList.remove('hidden');
+    document.getElementById('evidenceDetails').innerHTML=`<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="p-2 border rounded">CID: ${selectedEvidence.cid}</div>
+      <div class="p-2 border rounded">Hash: ${selectedEvidence.hash}</div>
+      <div class="p-2 border rounded">Size: ${selectedEvidence.size}</div>
+    </div>`;
+    logs.unshift({action:'Viewed',by:role,time:new Date().toLocaleString(),note:'Puzzle validated'});
+    renderLogs();
+  } else alert('Incorrect answer — access denied');
+}
+
+function closeDetails(){
+  selectedEvidence=null;
+  document.getElementById('detailsPane').classList.add('hidden');
+}
+
+function verifyEvidence(){
+  if(!selectedEvidence) return;
+  const result = Math.random()>0.15;
+  selectedEvidence.verified=result;
+  logs.unshift({action:'VerificationCompleted',by:role,time:new Date().toLocaleString(),note:`Result: ${result?'Authentic':'Altered'}`});
+  renderEvidenceTable();
+  renderLogs();
+  alert(`Verification ${result?'PASSED':'FAILED'} for ${selectedEvidence.name}`);
+}
+
+function copyMetadata(){
+  navigator.clipboard.writeText(JSON.stringify(chain.slice(0,5),null,2));
+  alert('Copied recent blockchain metadata to clipboard');
+}
+
+function clearLogs(){
+  logs=[];
+  renderLogs();
+  alert('Cleared local logs');
+}
+
+function exportMetadata(){
+  const blob=new Blob([JSON.stringify(chain,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='blockchain_metadata.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  alert('Exported blockchain metadata');
+}
+</script>
+
+</body>
+</html>

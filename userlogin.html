@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FEPS — Login with Puzzle MFA</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: black;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      flex-direction: column;
+    }
+    .login-box {
+      background: #161b22;
+      padding: 2rem;
+      border-radius: 10px;
+      width: 350px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+    .login-box h2 {
+      margin-bottom: 1rem;
+    }
+    .login-box input, .login-box select, .login-box button {
+      width: 100%;
+      margin: 0.5rem 0;
+      padding: 0.6rem;
+      border-radius: 5px;
+      border: none;
+    }
+    .login-box button {
+      background-color: #635bff;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .error {
+      color: red;
+      margin-top: 0.5rem;
+    }
+    .puzzle-box, .success-box {
+      display: none;
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #21262d;
+      border-radius: 8px;
+    }
+    .success-box button {
+      background-color: #00c851;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-box" id="loginBox">
+    <h2 id="loginTitle">FEPS — Login with Puzzle MFA</h2>
+    <p id="loginSubtitle" style="font-size: 0.9rem; color: #aaa;">
+      Secure login for Forensic Evidence Protection System.<br>
+      After verification, you must solve a role-specific puzzle to continue.
+    </p>
+
+    <!-- Username & Password above Department ID -->
+    <input type="text" id="usernameInput" placeholder="Username / Email">
+    <input type="password" id="passwordInput" placeholder="Password">
+    <input type="text" id="departmentIdInput" placeholder="Department ID">
+
+    <select id="roleSelect"></select>
+    <label><input type="checkbox" id="notRobotCheckbox"> I'm not a robot</label>
+    <button id="loginButton" onclick="login()">Sign in</button>
+    <div id="loginError" class="error"></div>
+
+    <div class="puzzle-box" id="puzzleBox">
+      <p id="puzzleQuestionText"></p>
+      <input type="text" id="puzzleAnswerInput" placeholder="Enter your answer">
+      <button id="puzzleSubmitButton" onclick="checkPuzzle()">Submit Puzzle</button>
+      <div id="puzzleError" class="error"></div>
+    </div>
+  </div>
+
+  <div class="success-box" id="successBox">
+    <h2 id="successTitle">Login Successful!</h2>
+    <p id="successText">You are now successfully logged in.</p>
+    <button id="goDashboardButton" onclick="goToDashboard()">Go to Dashboard</button>
+  </div>
+
+  <script>
+    // Hardcoded Department IDs by role
+    const deptIDs = {
+      "Police": "POL001",
+      "Forensic Staff": "FOR001",
+      "Evidence Room Staff": "EVI001"
+    };
+
+    // Role-specific puzzles
+    const puzzles = {
+      "Police": {
+        question: "Identify the correct section for theft under Indian Penal Code (IPC).",
+        answer: "Section 378"
+      },
+      "Forensic Staff": {
+        question: "Name the technique used to detect latent fingerprints on surfaces.",
+        answer: "Fingerprint powder"
+      },
+      "Evidence Room Staff": {
+        question: "What is the term for documenting every transfer or handling of evidence?",
+        answer: "Chain of custody"
+      }
+    };
+
+    // Populate role dropdown
+    window.onload = () => {
+      const roleDropdown = document.getElementById("roleSelect");
+      const roles = Object.keys(puzzles);
+      roles.forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r;
+        opt.textContent = r;
+        roleDropdown.appendChild(opt);
+      });
+    };
+
+    function login() {
+      const username = document.getElementById("usernameInput").value.trim();
+      const password = document.getElementById("passwordInput").value.trim();
+      const deptId = document.getElementById("departmentIdInput").value.trim();
+      const role = document.getElementById("roleSelect").value;
+      const notRobot = document.getElementById("notRobotCheckbox").checked;
+      const errorDiv = document.getElementById("loginError");
+
+      errorDiv.textContent = "";
+      document.getElementById("puzzleError").textContent = "";
+
+      if (!notRobot) {
+        errorDiv.textContent = "Please confirm you are not a robot.";
+        return;
+      }
+
+      if (username && password && deptId && role) {
+        // 🔐 Check hardcoded department ID
+        if (deptIDs[role] && deptIDs[role] === deptId) {
+          const puzzle = puzzles[role];
+          document.getElementById("puzzleQuestionText").textContent = puzzle.question;
+          document.getElementById("puzzleBox").style.display = "block";
+        } else {
+          errorDiv.textContent = "Invalid Department ID for the selected role.";
+        }
+      } else {
+        errorDiv.textContent = "Please fill in all fields.";
+      }
+    }
+
+    function checkPuzzle() {
+      const role = document.getElementById("roleSelect").value;
+      const puzzle = puzzles[role];
+      const answer = document.getElementById("puzzleAnswerInput").value.trim();
+
+      if (answer.toLowerCase() === puzzle.answer.toLowerCase()) {
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("puzzleBox").style.display = "none";
+        document.getElementById("successBox").style.display = "block";
+      } else {
+        document.getElementById("puzzleError").textContent = "Incorrect puzzle answer!";
+      }
+    }
+
+    function goToDashboard() {
+      window.location.href = "dashboard.html";
+    }
+  </script>
+</body>
+</html>
